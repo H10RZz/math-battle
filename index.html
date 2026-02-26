@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>1vs1 Math Battle</title>
+<style>
+body{font-family:sans-serif;text-align:center;margin:10px;}
+select,button{padding:8px;font-size:16px;margin:5px;}
+.player{border:1px solid #ccc;padding:10px;margin:10px;border-radius:10px;}
+.timer{color:red;font-weight:bold;}
+#question{font-size:22px;margin:15px;}
+.display{font-size:20px;margin:5px;height:30px;}
+.keypad button{
+  width:60px;height:60px;font-size:20px;margin:3px;
+}
+</style>
+</head>
+<body>
+
+<h2>1vs1 四則演算バトル</h2>
+
+HP選択:
+<select id="hpSelect">
+<option value="100">100</option>
+<option value="200">200</option>
+<option value="500">500</option>
+<option value="1000">1000</option>
+</select>
+<button onclick="startGame()">開始</button>
+
+<div id="game" style="display:none;">
+
+<div id="question"></div>
+
+<div class="player">
+<h3>PLAYER 1</h3>
+HP: <span id="hp1"></span><br>
+残り時間: <span id="time1" class="timer">10</span>
+<div class="display" id="display1"></div>
+<div class="keypad" id="keypad1"></div>
+<button onclick="submitAnswer(1)">決定</button>
+</div>
+
+<div class="player">
+<h3>PLAYER 2</h3>
+HP: <span id="hp2"></span><br>
+残り時間: <span id="time2" class="timer">10</span>
+<div class="display" id="display2"></div>
+<div class="keypad" id="keypad2"></div>
+<button onclick="submitAnswer(2)">決定</button>
+</div>
+
+<h2 id="result"></h2>
+
+</div>
+
+<script>
+let hp1, hp2;
+let correctAnswer;
+let timer1, timer2;
+let timeLeft1=10, timeLeft2=10;
+let input1="", input2="";
+let gameOver=false;
+
+function startGame(){
+  hp1=Number(hpSelect.value);
+  hp2=hp1;
+  hp1Span.textContent=hp1;
+  hp2Span.textContent=hp2;
+  game.style.display="block";
+  gameOver=false;
+  createKeypads();
+  newQuestion();
+}
+
+const hp1Span=document.getElementById("hp1");
+const hp2Span=document.getElementById("hp2");
+const game=document.getElementById("game");
+
+function newQuestion(){
+  if(gameOver) return;
+
+  const ops=["+","-","*","/"];
+  let op=ops[Math.floor(Math.random()*4)];
+  let a=Math.floor(Math.random()*20)+1;
+  let b=Math.floor(Math.random()*20)+1;
+
+  if(op==="/") a=a*b;
+
+  correctAnswer=eval(a+op+b);
+  question.textContent=a+" "+op+" "+b+" = ?";
+
+  resetTimers();
+  clearInputs();
+}
+
+function resetTimers(){
+  clearInterval(timer1);
+  clearInterval(timer2);
+
+  timeLeft1=10; timeLeft2=10;
+  time1.textContent=timeLeft1;
+  time2.textContent=timeLeft2;
+
+  timer1=setInterval(()=>{
+    timeLeft1--;
+    time1.textContent=timeLeft1;
+    if(timeLeft1<=0){
+      clearInterval(timer1);
+      checkTimeout();
+    }
+  },1000);
+
+  timer2=setInterval(()=>{
+    timeLeft2--;
+    time2.textContent=timeLeft2;
+    if(timeLeft2<=0){
+      clearInterval(timer2);
+      checkTimeout();
+    }
+  },1000);
+}
+
+function checkTimeout(){
+  if(timeLeft1<=0 && timeLeft2<=0){
+    newQuestion();
+  }
+}
+
+function createKeypads(){
+  createPad("keypad1",1);
+  createPad("keypad2",2);
+}
+
+function createPad(id,player){
+  const pad=document.getElementById(id);
+  pad.innerHTML="";
+  for(let i=1;i<=9;i++){
+    let btn=document.createElement("button");
+    btn.textContent=i;
+    btn.onclick=()=>addNumber(player,i);
+    pad.appendChild(btn);
+    if(i%3===0) pad.appendChild(document.createElement("br"));
+  }
+  let zero=document.createElement("button");
+  zero.textContent="0";
+  zero.onclick=()=>addNumber(player,0);
+  pad.appendChild(zero);
+
+  let clear=document.createElement("button");
+  clear.textContent="C";
+  clear.onclick=()=>clearInput(player);
+  pad.appendChild(clear);
+}
+
+function addNumber(player,num){
+  if(gameOver) return;
+  if(player===1){
+    input1+=num;
+    display1.textContent=input1;
+  }else{
+    input2+=num;
+    display2.textContent=input2;
+  }
+}
+
+function clearInput(player){
+  if(player===1){
+    input1="";
+    display1.textContent="";
+  }else{
+    input2="";
+    display2.textContent="";
+  }
+}
+
+function clearInputs(){
+  input1=""; input2="";
+  display1.textContent="";
+  display2.textContent="";
+}
+
+function submitAnswer(player){
+  if(gameOver) return;
+
+  let value=player===1?Number(input1):Number(input2);
+
+  if(value===correctAnswer){
+    damageOpponent(player);
+    newQuestion();
+  }
+}
+
+function damageOpponent(player){
+  const damage=20;
+
+  if(player===1){
+    hp2-=damage;
+    if(hp2<0) hp2=0;
+    hp2Span.textContent=hp2;
+  }else{
+    hp1-=damage;
+    if(hp1<0) hp1=0;
+    hp1Span.textContent=hp1;
+  }
+
+  checkWin();
+}
+
+function checkWin(){
+  if(hp1===0||hp2===0){
+    gameOver=true;
+    clearInterval(timer1);
+    clearInterval(timer2);
+    result.textContent=hp1===0?"🎉 PLAYER 2 WIN!":"🎉 PLAYER 1 WIN!";
+  }
+}
+</script>
+
+</body>
+</html>
